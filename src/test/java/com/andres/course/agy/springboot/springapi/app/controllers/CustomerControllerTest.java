@@ -6,6 +6,7 @@ import com.andres.course.agy.springboot.springapi.app.exceptions.GlobalException
 import com.andres.course.agy.springboot.springapi.app.services.CustomerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -26,6 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CustomerController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @Import(GlobalExceptionHandler.class)
 class CustomerControllerTest {
 
@@ -34,6 +36,15 @@ class CustomerControllerTest {
 
     @MockitoBean
     private CustomerService customerService;
+
+    @MockitoBean
+    private com.andres.course.agy.springboot.springapi.app.security.JwtService jwtService;
+
+    @MockitoBean
+    private com.andres.course.agy.springboot.springapi.app.security.JwtCookieUtil jwtCookieUtil;
+
+    @MockitoBean
+    private org.springframework.security.core.userdetails.UserDetailsService userDetailsService;
 
     @Test
     void testFindAll() throws Exception {

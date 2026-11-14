@@ -7,6 +7,7 @@ import com.andres.course.agy.springboot.springapi.app.services.CustomerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,11 +30,13 @@ public class CustomerController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<List<CustomerDto>> findAll() {
         return ResponseEntity.ok(customerService.findAll());
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<CustomerDto> findById(@PathVariable Long id) {
         return customerService.findById(id)
                 .map(ResponseEntity::ok)
@@ -41,6 +44,7 @@ public class CustomerController {
     }
 
     @GetMapping("/email/{email}")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<CustomerDto> findByEmail(@PathVariable String email) {
         return customerService.findByEmail(email)
                 .map(ResponseEntity::ok)
@@ -48,12 +52,14 @@ public class CustomerController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerDto> create(@Valid @RequestBody CustomerDto customerDto) {
         CustomerDto savedCustomer = customerService.save(customerDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedCustomer);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerDto> update(@PathVariable Long id, @Valid @RequestBody CustomerDto customerDto) {
         return customerService.update(id, customerDto)
                 .map(ResponseEntity::ok)
@@ -61,6 +67,7 @@ public class CustomerController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CustomerDto> delete(@PathVariable Long id) {
         return customerService.delete(id)
                 .map(ResponseEntity::ok)

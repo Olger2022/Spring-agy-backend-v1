@@ -7,8 +7,8 @@ Spring Boot REST API for Customer and User management with Spring Security and J
 - **Java**: 25
 - **Spring Boot**: 4.1.0 (WebMvc, Security, Data JPA, Validation, Actuator, DevTools)
 - **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with HttpOnly Cookies (`SameSite=Lax`) & BCrypt
-- **Database**: H2 In-Memory (`jdbc:h2:mem:testdb`, Console: `/h2-console`)
-- **Initial Data**: `src/main/resources/import.sql` with 10 sample customers and initial users (`admin@example.com` / `admin123`, `user@example.com` / `user123`)
+- **Database**: PostgreSQL 18 (`jdbc:postgresql://localhost:5432/spring_backend` in Docker; H2 in-memory isolated for `test` profile)
+- **Initial Data**: `DataCleaner` (idempotent startup seeding for non-test profile) and `src/main/resources/import.sql` (for H2 test profile) with sample customers and initial users (`admin@example.com` / `admin123`, `user@example.com` / `user123`, `olgerec2012@gmail.com` / `Olger2026@`)
 - **Build Tool**: Maven Wrapper (`./mvnw` / `.\mvnw.cmd`)
 
 ## Base Package
@@ -70,7 +70,8 @@ Spring Boot REST API for Customer and User management with Spring Security and J
 ### Customers (`/api/customers`)
 | Method | Endpoint | Description | Status Codes | Auth / Roles |
 |---|---|---|---|---|
-| `GET` | `/api/customers` | List all customers | 200, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
+| `GET` | `/api/customers` | List all customers (unpaged) | 200, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
+| `GET` | `/api/customers/page` | List customers with pagination (`page`, `size`, `sort`) | 200, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
 | `GET` | `/api/customers/{id}` | Get customer by ID | 200, 401, 403, 404 | `ROLE_USER`, `ROLE_ADMIN` |
 | `GET` | `/api/customers/email/{email}` | Get customer by Email | 200, 400, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
 | `POST` | `/api/customers` | Create customer (`@Valid`) | 201, 400, 401, 403 | `ROLE_ADMIN` |

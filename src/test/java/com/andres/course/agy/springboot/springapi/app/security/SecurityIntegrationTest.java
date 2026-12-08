@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -32,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class SecurityIntegrationTest {
 
@@ -134,6 +136,18 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/customers/1").cookie(userCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
+
+        mockMvc.perform(get("/api/customers/page?page=0&size=5").cookie(userCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(5)))
+                .andExpect(jsonPath("$.totalElements").value(10))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.size").value(5))
+                .andExpect(jsonPath("$.number").value(0));
+
+        mockMvc.perform(get("/api/customers/page?search=john&page=0&size=5").cookie(userCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("John"));
     }
 
     @Test
@@ -286,5 +300,25 @@ class SecurityIntegrationTest {
         // Verify deleted
         mockMvc.perform(get("/api/users/{id}", newUserId).cookie(adminCookie))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Order(13)
+    void testOlgerUserHasAdminAndUserRoles() throws Exception {
+        Cookie olgerCookie = loginAndGetCookie("olgerec2012@gmail.com", "Olger2026@");
+
+        mockMvc.perform(get("/api/auth/me").cookie(olgerCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("olgerec2012@gmail.com"))
+                .andExpect(jsonPath("$.name").value("Olger"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.roles", hasSize(2)))
+                .andExpect(jsonPath("$.roles", org.hamcrest.Matchers.hasItems("ROLE_ADMIN", "ROLE_USER")));
+
+        mockMvc.perform(get("/api/customers").cookie(olgerCookie))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/users").cookie(olgerCookie))
+                .andExpect(status().isOk());
     }
 }

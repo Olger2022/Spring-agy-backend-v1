@@ -16,7 +16,8 @@ public class CustomerMapper {
                 customer.getName(),
                 customer.getLastname(),
                 customer.getEmail(),
-                customer.getPhone()
+                customer.getPhone(),
+                customer.getDescription()
         );
     }
 
@@ -30,6 +31,7 @@ public class CustomerMapper {
         customer.setLastname(dto.lastname());
         customer.setEmail(dto.email());
         customer.setPhone(dto.phone());
+        customer.setDescription(dto.description());
         return customer;
     }
 }

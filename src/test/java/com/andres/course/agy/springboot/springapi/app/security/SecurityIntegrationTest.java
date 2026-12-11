@@ -2,6 +2,7 @@ package com.andres.course.agy.springboot.springapi.app.security;
 
 import com.andres.course.agy.springboot.springapi.app.dto.CustomerDto;
 import com.andres.course.agy.springboot.springapi.app.dto.LoginRequest;
+import com.andres.course.agy.springboot.springapi.app.dto.RegisterRequest;
 import com.andres.course.agy.springboot.springapi.app.dto.UserDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
@@ -320,5 +321,57 @@ class SecurityIntegrationTest {
 
         mockMvc.perform(get("/api/users").cookie(olgerCookie))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @Order(14)
+    void testRegisterNewUserShouldCreateAccountSetHttpOnlyCookieAndAssignUserRole() throws Exception {
+        RegisterRequest registerRequest = new RegisterRequest("Nuevo Usuario", "nuevo.usuario@example.com", "secret123");
+
+        MvcResult result = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registerRequest)))
+                .andExpect(status().isCreated())
+                .andExpect(header().exists("Set-Cookie"))
+                .andExpect(header().string("Set-Cookie", containsString("token=")))
+                .andExpect(header().string("Set-Cookie", containsString("HttpOnly")))
+                .andExpect(header().string("Set-Cookie", containsString("SameSite=Lax")))
+                .andExpect(jsonPath("$.message").value("Cuenta creada exitosamente"))
+                .andExpect(jsonPath("$.user.name").value("Nuevo Usuario"))
+                .andExpect(jsonPath("$.user.email").value("nuevo.usuario@example.com"))
+                .andExpect(jsonPath("$.user.password").doesNotExist())
+                .andExpect(jsonPath("$.user.roles", hasSize(1)))
+                .andExpect(jsonPath("$.user.roles", org.hamcrest.Matchers.hasItem("ROLE_USER")))
+                .andReturn();
+
+        Cookie registeredCookie = result.getResponse().getCookie("token");
+        assertNotNull(registeredCookie);
+
+        mockMvc.perform(get("/api/auth/me").cookie(registeredCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("nuevo.usuario@example.com"));
+
+        mockMvc.perform(get("/api/customers").cookie(registeredCookie))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/users").cookie(registeredCookie))
+                .andExpect(status().isForbidden());
+
+        // Duplicate email should return 400
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registerRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("ya está en uso")));
+
+        // Invalid payload should return 400 with field errors
+        RegisterRequest invalidRequest = new RegisterRequest("A", "correo-invalido", "123");
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.name").exists())
+                .andExpect(jsonPath("$.errors.email").exists())
+                .andExpect(jsonPath("$.errors.password").exists());
     }
 }

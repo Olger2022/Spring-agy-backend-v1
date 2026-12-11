@@ -2,6 +2,7 @@ package com.andres.course.agy.springboot.springapi.app.controllers;
 
 import com.andres.course.agy.springboot.springapi.app.dto.AuthResponse;
 import com.andres.course.agy.springboot.springapi.app.dto.LoginRequest;
+import com.andres.course.agy.springboot.springapi.app.dto.RegisterRequest;
 import com.andres.course.agy.springboot.springapi.app.dto.UserDto;
 import com.andres.course.agy.springboot.springapi.app.exceptions.UserNotFoundException;
 import com.andres.course.agy.springboot.springapi.app.security.JwtCookieUtil;
@@ -17,13 +18,16 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -33,15 +37,18 @@ public class AuthController {
     private final JwtService jwtService;
     private final JwtCookieUtil jwtCookieUtil;
     private final UserService userService;
+    private final UserDetailsService userDetailsService;
 
     public AuthController(AuthenticationManager authenticationManager,
                           JwtService jwtService,
                           JwtCookieUtil jwtCookieUtil,
-                          UserService userService) {
+                          UserService userService,
+                          UserDetailsService userDetailsService) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.jwtCookieUtil = jwtCookieUtil;
         this.userService = userService;
+        this.userDetailsService = userDetailsService;
     }
 
     @PostMapping("/login")
@@ -60,6 +67,26 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(new AuthResponse("Inicio de sesión exitoso", userDto));
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest registerRequest) {
+        UserDto newUser = new UserDto(
+                null,
+                registerRequest.name().trim(),
+                registerRequest.email().trim().toLowerCase(Locale.ROOT),
+                registerRequest.password(),
+                Set.of("ROLE_USER")
+        );
+
+        UserDto createdUser = userService.save(newUser);
+        UserDetails userDetails = userDetailsService.loadUserByUsername(createdUser.email());
+        String jwtToken = jwtService.generateToken(userDetails);
+        ResponseCookie cookie = jwtCookieUtil.createJwtCookie(jwtToken);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(new AuthResponse("Cuenta creada exitosamente", createdUser));
     }
 
     @PostMapping("/logout")

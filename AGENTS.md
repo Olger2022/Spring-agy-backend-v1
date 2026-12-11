@@ -7,7 +7,7 @@ Spring Boot REST API for Customer and User management with Spring Security and J
 - **Java**: 25
 - **Spring Boot**: 4.1.0 (WebMvc, Security, Data JPA, Validation, Actuator, DevTools)
 - **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with HttpOnly Cookies (`SameSite=Lax`) & BCrypt
-- **Database**: PostgreSQL 18 (`jdbc:postgresql://localhost:5432/spring_backend` in Docker; H2 in-memory isolated for `test` profile)
+- **Database**: PostgreSQL en Supabase (`aws-1-us-west-2.pooler.supabase.com:5432/postgres`, Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile)
 - **Initial Data**: `DataCleaner` (idempotent startup seeding for non-test profile) and `src/main/resources/import.sql` (for H2 test profile) with sample customers and initial users (`admin@example.com` / `admin123`, `user@example.com` / `user123`, `olgerec2012@gmail.com` / `Olger2026@`)
 - **Build Tool**: Maven Wrapper (`./mvnw` / `.\mvnw.cmd`)
 

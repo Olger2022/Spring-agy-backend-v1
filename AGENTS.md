@@ -18,19 +18,24 @@ Spring Boot REST API for Customer and User management with Spring Security and J
 - `models`:
   - `Customer`: (`@Table(name = "customers")`, unique email, audit timestamps).
   - `User`: (`@Table(name = "users")`, unique email, BCrypt password, `@ElementCollection` roles `ROLE_USER`, `ROLE_ADMIN`, audit timestamps).
+  - `Invoice`, `InvoiceItem`, `InvoiceStatus`: (`@Table(name = "invoices")` and `@Table(name = "invoice_items")`, relation to `Customer`, auto-calculated totals and generated `line_total` compatible with Supabase PostgreSQL and H2).
 - `repositories`:
   - `CustomerRepository`: (`JpaRepository<Customer, Long>`, `findByEmail`).
   - `UserRepository`: (`JpaRepository<User, Long>`, `findByEmail`, `existsByEmail`).
+  - `InvoiceRepository`: (`JpaRepository<Invoice, Long>`, customer/number lookups, search & pagination with `@EntityGraph`).
 - `dto`:
   - `CustomerDto`: (Java `record` with Jakarta validation annotations).
+  - `InvoiceDto` & `InvoiceItemDto`: (Java `record`s with nested `@Valid` item validation, excluding audit timestamps).
   - `UserDto`: (Java `record`, `password` marked as `@JsonProperty(access = Access.WRITE_ONLY)` to prevent exposure).
   - `LoginRequest`: (Java `record` with `email`, `password`).
   - `AuthResponse`: (Java `record` with `message`, `user`).
 - `mappers`:
   - `CustomerMapper`: (`@Component`, explicit entity <-> DTO bidirectional mapping).
+  - `InvoiceMapper`: (`@Component`, explicit Invoice/InvoiceItem <-> DTO bidirectional mapping).
   - `UserMapper`: (`@Component`, explicit User <-> UserDto bidirectional mapping).
 - `services`:
   - `CustomerService` interface & `CustomerServiceImpl` (business logic and email uniqueness validation).
+  - `InvoiceService` interface & `InvoiceServiceImpl` (invoice CRUD per customer, item replacement, total recalculation, invoice number uniqueness).
   - `UserService` interface & `UserServiceImpl` (user CRUD, BCrypt password encoding, email uniqueness).
 - `security`:
   - `JwtService`: token generation, signature validation (HMAC-SHA256), claims and username extraction.
@@ -41,11 +46,12 @@ Spring Boot REST API for Customer and User management with Spring Security and J
   - `SecurityConfig`: stateless security filter chain, routes permissions, BCrypt password encoder, authentication manager.
 - `controllers`:
   - `CustomerController`: (`@RestController` exposing `/api/customers`, protected).
+  - `InvoiceController`: (`@RestController` exposing `/api/invoices` and `/api/customers/{customerId}/invoices`, read for `USER`/`ADMIN`, write for `ADMIN`).
   - `UserController`: (`@RestController` exposing `/api/users`).
   - `AuthController`: (`@RestController` exposing `/api/auth` login, logout, me).
 - `exceptions`: Custom exceptions and centralized error handling:
-  - `CustomerNotFoundException` & `UserNotFoundException` (HTTP 404)
-  - `EmailAlreadyExistsException` & `EmailNotFoundException` (HTTP 400)
+  - `CustomerNotFoundException`, `UserNotFoundException` & `InvoiceNotFoundException` (HTTP 404)
+  - `EmailAlreadyExistsException`, `EmailNotFoundException` & `InvoiceNumberAlreadyExistsException` (HTTP 400)
   - `BadCredentialsException` (HTTP 401)
   - `ErrorResponse` (Record: timestamp, status, error, message, path)
   - `GlobalExceptionHandler` (`@RestControllerAdvice` for exceptions, validation `@Valid`, and integrity errors).
@@ -77,6 +83,19 @@ Spring Boot REST API for Customer and User management with Spring Security and J
 | `POST` | `/api/customers` | Create customer (`@Valid`) | 201, 400, 401, 403 | `ROLE_ADMIN` |
 | `PUT` | `/api/customers/{id}` | Update customer (`@Valid`) | 200, 400, 401, 403, 404 | `ROLE_ADMIN` |
 | `DELETE` | `/api/customers/{id}` | Delete customer by ID | 200, 401, 403, 404 | `ROLE_ADMIN` |
+
+### Invoices (`/api/invoices` & `/api/customers/{customerId}/invoices`)
+| Method | Endpoint | Description | Status Codes | Auth / Roles |
+|---|---|---|---|---|
+| `GET` | `/api/invoices` | List all invoices with items | 200, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
+| `GET` | `/api/invoices/page` | Paginated invoices (`page`, `size`, `sort`, `customerId`, `search`) | 200, 401, 403, 404 | `ROLE_USER`, `ROLE_ADMIN` |
+| `GET` | `/api/invoices/{id}` | Get invoice by ID with items | 200, 401, 403, 404 | `ROLE_USER`, `ROLE_ADMIN` |
+| `GET` | `/api/invoices/number/{invoiceNumber}` | Get invoice by invoice number | 200, 401, 403, 404 | `ROLE_USER`, `ROLE_ADMIN` |
+| `GET` | `/api/customers/{customerId}/invoices` | List all invoices for a customer | 200, 401, 403, 404 | `ROLE_USER`, `ROLE_ADMIN` |
+| `POST` | `/api/invoices` | Create invoice with items (`@Valid`) | 201, 400, 401, 403, 404 | `ROLE_ADMIN` |
+| `POST` | `/api/customers/{customerId}/invoices` | Create invoice for a specific customer (`@Valid`) | 201, 400, 401, 403, 404 | `ROLE_ADMIN` |
+| `PUT` | `/api/invoices/{id}` | Update invoice and replace items (`@Valid`) | 200, 400, 401, 403, 404 | `ROLE_ADMIN` |
+| `DELETE` | `/api/invoices/{id}` | Delete invoice and its items | 200, 401, 403, 404 | `ROLE_ADMIN` |
 
 ## Key Commands
 - **Run app**: `./mvnw spring-boot:run`

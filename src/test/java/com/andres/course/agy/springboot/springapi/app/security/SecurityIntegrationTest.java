@@ -374,4 +374,148 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.errors.email").exists())
                 .andExpect(jsonPath("$.errors.password").exists());
     }
+
+    // --- REGLAS DE ROL: FACTURACIÓN (USER SOLO CONSULTA, ADMIN ADMINISTRA) ---
+
+    @Test
+    @Order(15)
+    void testInvoicesRequireAuthentication() throws Exception {
+        mockMvc.perform(get("/api/invoices"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+
+        mockMvc.perform(get("/api/customers/1/invoices"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401));
+    }
+
+    @Test
+    @Order(16)
+    void testUserRoleCanViewCustomerInvoicesButCannotAdministerThem() throws Exception {
+        Cookie userCookie = loginAndGetCookie("user@example.com", "user123");
+
+        // USER puede listar todas las facturas y las facturas de un cliente
+        mockMvc.perform(get("/api/invoices").cookie(userCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3)));
+
+        mockMvc.perform(get("/api/customers/1/invoices").cookie(userCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].customerId").value(1));
+
+        mockMvc.perform(get("/api/invoices/1").cookie(userCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.invoiceNumber").value("INV-TEST-0001"))
+                .andExpect(jsonPath("$.total").value(1000.00))
+                .andExpect(jsonPath("$.items", hasSize(2)));
+
+        mockMvc.perform(get("/api/invoices/page?customerId=1&page=0&size=5").cookie(userCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.totalElements").value(2));
+
+        // USER NO puede crear, modificar ni eliminar facturas (403 Forbidden)
+        String invoicePayload = """
+                {
+                    "customerId": 1,
+                    "invoiceNumber": "INV-USER-BLOCKED",
+                    "description": "Intento de USER",
+                    "status": "PENDING",
+                    "items": [
+                        {"description": "Servicio", "quantity": 1, "unitPrice": 100.00}
+                    ]
+                }
+                """;
+
+        mockMvc.perform(post("/api/invoices")
+                        .cookie(userCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invoicePayload))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
+        mockMvc.perform(post("/api/customers/1/invoices")
+                        .cookie(userCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invoicePayload))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
+        mockMvc.perform(put("/api/invoices/1")
+                        .cookie(userCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invoicePayload))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+
+        mockMvc.perform(delete("/api/invoices/1").cookie(userCookie))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    @Order(17)
+    void testAdminRoleCanCreateUpdateAndDeleteInvoicesWithItems() throws Exception {
+        Cookie adminCookie = loginAndGetCookie("admin@example.com", "admin123");
+
+        // Crear factura para cliente 2 como ADMIN
+        String createPayload = """
+                {
+                    "invoiceNumber": "INV-ADMIN-0001",
+                    "description": "Factura creada por ADMIN",
+                    "status": "PENDING",
+                    "items": [
+                        {"description": "Consultoría arquitectura", "quantity": 2, "unitPrice": 250.00},
+                        {"description": "Soporte despliegue", "quantity": 1, "unitPrice": 125.50}
+                    ]
+                }
+                """;
+
+        MvcResult createResult = mockMvc.perform(post("/api/customers/2/invoices")
+                        .cookie(adminCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createPayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.customerId").value(2))
+                .andExpect(jsonPath("$.invoiceNumber").value("INV-ADMIN-0001"))
+                .andExpect(jsonPath("$.total").value(625.50))
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andReturn();
+
+        Long invoiceId = objectMapper.readTree(createResult.getResponse().getContentAsString()).get("id").asLong();
+
+        // Actualizar factura y recalcular total como ADMIN
+        String updatePayload = """
+                {
+                    "customerId": 2,
+                    "invoiceNumber": "INV-ADMIN-0001",
+                    "description": "Factura pagada y actualizada",
+                    "status": "PAID",
+                    "items": [
+                        {"description": "Paquete completo", "quantity": 3, "unitPrice": 300.00}
+                    ]
+                }
+                """;
+
+        mockMvc.perform(put("/api/invoices/{id}", invoiceId)
+                        .cookie(adminCookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updatePayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.total").value(900.00))
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].lineTotal").value(900.00));
+
+        // Eliminar factura como ADMIN
+        mockMvc.perform(delete("/api/invoices/{id}", invoiceId).cookie(adminCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(invoiceId));
+
+        // Verificar que fue eliminada (404)
+        mockMvc.perform(get("/api/invoices/{id}", invoiceId).cookie(adminCookie))
+                .andExpect(status().isNotFound());
+    }
 }

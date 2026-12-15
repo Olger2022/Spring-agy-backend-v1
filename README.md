@@ -1,14 +1,16 @@
 # Spring-agy-backend-v1 (`3-spring-api`)
 
-API REST empresarial desarrollada con **Spring Boot 4.1.0**, **Java 25**, **Spring Security 7** y **PostgreSQL (Supabase)** para la gestión integral de **Clientes**, **Facturas** y **Usuarios**, con autenticación **JWT en cookies `HttpOnly`** y control de acceso basado en roles (`ROLE_ADMIN`, `ROLE_USER`).
-
 > **Frontend asociado:** [React-agy-frontend-v1](https://github.com/Olger2022/React-agy-frontend-v1) (`4-react-app` — GestiónPro)
+
+## Descripción y Resumen
+
+API REST empresarial desarrollada con **Spring Boot 4.1.0**, **Java 25**, **Spring Security 7.1** y **PostgreSQL (Supabase)** para la gestión integral de **Clientes**, **Facturas** y **Usuarios**. Implementa arquitectura en capas, autenticación stateless con **JWT en cookies `HttpOnly`**, control de acceso basado en roles (`ROLE_ADMIN`, `ROLE_USER`), paginación y búsqueda, colección de Postman sincronizada y despliegue listo para **Docker** + **Vercel**.
 
 ---
 
 ## Características Principales
 
-- **Autenticación segura con JWT en cookies `HttpOnly` (`SameSite=Lax`)**: inicio de sesión, registro público de cuentas (`ROLE_USER`), cierre de sesión y consulta de sesión actual (`/api/auth/me`) con cifrado de contraseñas mediante **BCrypt**.
+- **Autenticación segura con JWT en cookies `HttpOnly` (`SameSite=Lax`/`None` configurable)**: inicio de sesión, registro público de cuentas (`ROLE_USER`), cierre de sesión y consulta de sesión actual (`/api/auth/me`) con cifrado de contraseñas mediante **BCrypt** y refuerzo automático de `Secure=true` cuando `SameSite=None`.
 - **Control de acceso basado en roles (RBAC)**:
   - `ROLE_USER`: lectura de clientes y facturas.
   - `ROLE_ADMIN`: administración completa (CRUD) de clientes, facturas y usuarios.
@@ -61,6 +63,11 @@ PORT=8080
 DB_URL=jdbc:postgresql://<host>:5432/postgres?sslmode=require
 DB_USERNAME=postgres.<project-ref>
 DB_PASSWORD=<tu-password-supabase>
+
+# Supabase API (REST / Auth / Storage)
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_ANON_KEY=<tu-supabase-anon-key>
+SUPABASE_PUBLISHABLE_KEY=<tu-supabase-publishable-key>
 
 JWT_SECRET=<clave-secreta-hmac-sha256-de-al-menos-32-caracteres>
 JWT_EXPIRATION=86400000
@@ -183,3 +190,10 @@ El repositorio incluye una colección y entorno local sincronizados con todos lo
 - **Entorno local**: `postman/Spring-agy-backend-v1.local.postman_environment.json`
 
 Importa ambos archivos en Postman, selecciona el entorno **Spring-agy-backend-v1 (Local)** y ejecuta `Auth > Login (Admin)` para guardar automáticamente la cookie `HttpOnly` (`token`) y la variable `{{jwtToken}}`.
+
+---
+
+## Pruebas e Integración MCP
+
+- **Suite de pruebas (`src/test/`)**: `ApplicationTests`, `CustomerControllerTest`, `CustomerServiceImplTest`, `InvoiceControllerTest`, `InvoiceServiceImplTest`, `JwtCookieUtilTest` y `SecurityIntegrationTest` (aisladas en H2 con perfil `test`).
+- **Supabase MCP (`.mcp.json`)**: configuración declarativa para conectar herramientas MCP con el proyecto Supabase asociado.

@@ -11,8 +11,8 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
 - **Spring Boot**: 4.1.0 (WebMvc, Security, Data JPA, Validation, Actuator, DevTools)
 - **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with `HttpOnly` Cookies (configurable `JWT_COOKIE_SAME_SITE` `Lax`/`None` and `JWT_COOKIE_SECURE`) & BCrypt
 - **Deployment**: Multi-stage `Dockerfile` (JDK 25 → JRE 25, non-root user, `HEALTHCHECK`), `docker-compose.yml`, dynamic `PORT`, `server.forward-headers-strategy=framework`, and CORS wildcard patterns (`CORS_ALLOWED_ORIGINS`) for Vercel production & preview URLs
-- **Database**: PostgreSQL en Supabase (Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile)
-- **Environment Config**: `application.properties` loads secrets via `spring.config.import=optional:file:.env[.properties]` (template in `.env.example`; `.env` is gitignored)
+- **Database & Supabase**: PostgreSQL en Supabase (Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile), plus Supabase API properties (`supabase.url`, `supabase.anon-key`, `supabase.publishable-key`) and Supabase MCP config in `.mcp.json`
+- **Environment Config**: `application.properties` loads secrets via `spring.config.import=optional:file:.env[.properties]` (template in `.env.example` including `DB_*`, `SUPABASE_*`, `JWT_*`, `CORS_ALLOWED_ORIGINS`, `PORT`; `.env` is gitignored)
 - **Initial Data**: `DataCleaner` (idempotent startup seeding for `!test` profile) and `src/main/resources/import.sql` (for H2 `test` profile) with sample customers and initial demo users (`admin@example.com` / `admin123`, `user@example.com` / `user123`)
 - **Build Tool**: Maven Wrapper (`./mvnw` / `.\mvnw.cmd`)
 
@@ -108,6 +108,7 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
 - `ApplicationTests`: context startup verification.
 - `CustomerControllerTest` & `CustomerServiceImplTest`: customer controller & service coverage.
 - `InvoiceControllerTest` & `InvoiceServiceImplTest`: invoice controller & service coverage.
+- `JwtCookieUtilTest`: `HttpOnly` cookie flags, `SameSite` handling (`Lax`/`None`), and automatic `Secure=true` enforcement.
 - `SecurityIntegrationTest`: JWT cookie auth, `/api/auth/register`, login, logout, and RBAC rules.
 
 ## Postman Collection (`postman/`)
@@ -124,3 +125,4 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
 - **Run app**: `./mvnw spring-boot:run`
 - **Run tests**: `./mvnw test`
 - **Package**: `./mvnw -DskipTests package`
+- **Run with Docker Compose**: `docker compose up --build -d`

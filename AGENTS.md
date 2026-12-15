@@ -1,14 +1,18 @@
-# 3-Spring-API - Project Context
+# 3-Spring-API (`Spring-agy-backend-v1`) - Project Context
 
 ## Overview
-Spring Boot REST API for Customer and User management with Spring Security and JWT in HttpOnly cookies, following layered architecture and clean code best practices.
+Spring Boot REST API for **Customer**, **Invoice**, and **User** management with Spring Security and JWT in `HttpOnly` cookies, following layered architecture and clean code best practices.
+
+- **Backend Repository**: `https://github.com/Olger2022/Spring-agy-backend-v1`
+- **Frontend Repository**: `https://github.com/Olger2022/React-agy-frontend-v1` (`../4-react-app`)
 
 ## Tech Stack & Versions
 - **Java**: 25
 - **Spring Boot**: 4.1.0 (WebMvc, Security, Data JPA, Validation, Actuator, DevTools)
-- **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with HttpOnly Cookies (`SameSite=Lax`) & BCrypt
-- **Database**: PostgreSQL en Supabase (`aws-1-us-west-2.pooler.supabase.com:5432/postgres`, Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile)
-- **Initial Data**: `DataCleaner` (idempotent startup seeding for non-test profile) and `src/main/resources/import.sql` (for H2 test profile) with sample customers and initial users (`admin@example.com` / `admin123`, `user@example.com` / `user123`, `olgerec2012@gmail.com` / `Olger2026@`)
+- **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with `HttpOnly` Cookies (`SameSite=Lax`) & BCrypt
+- **Database**: PostgreSQL en Supabase (Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile)
+- **Environment Config**: `application.properties` loads secrets via `spring.config.import=optional:file:.env[.properties]` (template in `.env.example`; `.env` is gitignored)
+- **Initial Data**: `DataCleaner` (idempotent startup seeding for `!test` profile) and `src/main/resources/import.sql` (for H2 `test` profile) with sample customers and initial demo users (`admin@example.com` / `admin123`, `user@example.com` / `user123`)
 - **Build Tool**: Maven Wrapper (`./mvnw` / `.\mvnw.cmd`)
 
 ## Base Package
@@ -28,6 +32,7 @@ Spring Boot REST API for Customer and User management with Spring Security and J
   - `InvoiceDto` & `InvoiceItemDto`: (Java `record`s with nested `@Valid` item validation, excluding audit timestamps).
   - `UserDto`: (Java `record`, `password` marked as `@JsonProperty(access = Access.WRITE_ONLY)` to prevent exposure).
   - `LoginRequest`: (Java `record` with `email`, `password`).
+  - `RegisterRequest`: (Java `record` with `name`, `email`, `password`).
   - `AuthResponse`: (Java `record` with `message`, `user`).
 - `mappers`:
   - `CustomerMapper`: (`@Component`, explicit entity <-> DTO bidirectional mapping).
@@ -41,14 +46,14 @@ Spring Boot REST API for Customer and User management with Spring Security and J
   - `JwtService`: token generation, signature validation (HMAC-SHA256), claims and username extraction.
   - `JwtCookieUtil`: creation of `HttpOnly` and `SameSite=Lax` cookies, token extraction from cookies/headers, cleanup on logout.
   - `UserDetailsServiceImpl`: loads user by email into Spring Security `UserDetails`.
-  - `JwtAuthenticationFilter`: `OncePerRequestFilter` extracting JWT from HttpOnly cookie and populating `SecurityContextHolder`.
+  - `JwtAuthenticationFilter`: `OncePerRequestFilter` extracting JWT from `HttpOnly` cookie and populating `SecurityContextHolder`.
   - `CustomAuthenticationEntryPoint` & `CustomAccessDeniedHandler`: standard JSON error responses (`ErrorResponse`) for 401 and 403.
   - `SecurityConfig`: stateless security filter chain, routes permissions, BCrypt password encoder, authentication manager.
 - `controllers`:
   - `CustomerController`: (`@RestController` exposing `/api/customers`, protected).
   - `InvoiceController`: (`@RestController` exposing `/api/invoices` and `/api/customers/{customerId}/invoices`, read for `USER`/`ADMIN`, write for `ADMIN`).
   - `UserController`: (`@RestController` exposing `/api/users`).
-  - `AuthController`: (`@RestController` exposing `/api/auth` login, logout, me).
+  - `AuthController`: (`@RestController` exposing `/api/auth` login, register, logout, me).
 - `exceptions`: Custom exceptions and centralized error handling:
   - `CustomerNotFoundException`, `UserNotFoundException` & `InvoiceNotFoundException` (HTTP 404)
   - `EmailAlreadyExistsException`, `EmailNotFoundException` & `InvoiceNumberAlreadyExistsException` (HTTP 400)
@@ -61,6 +66,7 @@ Spring Boot REST API for Customer and User management with Spring Security and J
 | Method | Endpoint | Description | Status Codes | Auth |
 |---|---|---|---|---|
 | `POST` | `/api/auth/login` | Authenticate credentials and emit `HttpOnly` cookie with JWT | 200, 401 | Public |
+| `POST` | `/api/auth/register` | Register a new `ROLE_USER` account and emit `HttpOnly` cookie with JWT | 201, 400 | Public |
 | `POST` | `/api/auth/logout` | Clear `HttpOnly` cookie | 200 | Public |
 | `GET` | `/api/auth/me` | Get current authenticated user profile | 200, 401 | Authenticated |
 
@@ -96,6 +102,18 @@ Spring Boot REST API for Customer and User management with Spring Security and J
 | `POST` | `/api/customers/{customerId}/invoices` | Create invoice for a specific customer (`@Valid`) | 201, 400, 401, 403, 404 | `ROLE_ADMIN` |
 | `PUT` | `/api/invoices/{id}` | Update invoice and replace items (`@Valid`) | 200, 400, 401, 403, 404 | `ROLE_ADMIN` |
 | `DELETE` | `/api/invoices/{id}` | Delete invoice and its items | 200, 401, 403, 404 | `ROLE_ADMIN` |
+
+## Test Suite (`src/test/`)
+- `ApplicationTests`: context startup verification.
+- `CustomerControllerTest` & `CustomerServiceImplTest`: customer controller & service coverage.
+- `InvoiceControllerTest` & `InvoiceServiceImplTest`: invoice controller & service coverage.
+- `SecurityIntegrationTest`: JWT cookie auth, `/api/auth/register`, login, logout, and RBAC rules.
+
+## Local Skills (`.agents/skills/`)
+- `spring-boot-best-practices`: layered Spring Boot conventions (`controllers`, `services`, `repositories`, `models`, `mappers`).
+- `supabase`: Supabase database, auth, migrations, and MCP operations.
+- `supabase-postgres-best-practices`: PostgreSQL schema design, indexing, RLS, and query optimization.
+- `skill-creator`: authoring and evaluating custom agent skills.
 
 ## Key Commands
 - **Run app**: `./mvnw spring-boot:run`

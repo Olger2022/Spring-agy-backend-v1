@@ -53,15 +53,16 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
+        String normalizedEmail = loginRequest.email().trim().toLowerCase(Locale.ROOT);
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(loginRequest.email(), loginRequest.password())
+                new UsernamePasswordAuthenticationToken(normalizedEmail, loginRequest.password())
         );
 
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
         String jwtToken = jwtService.generateToken(userDetails);
         ResponseCookie cookie = jwtCookieUtil.createJwtCookie(jwtToken);
 
-        UserDto userDto = userService.findByEmail(loginRequest.email())
+        UserDto userDto = userService.findByEmail(normalizedEmail)
                 .orElse(new UserDto(null, userDetails.getUsername(), userDetails.getUsername(), null, null));
 
         return ResponseEntity.ok()

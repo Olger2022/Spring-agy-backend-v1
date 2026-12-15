@@ -48,7 +48,7 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
   - `UserDetailsServiceImpl`: loads user by email into Spring Security `UserDetails`.
   - `JwtAuthenticationFilter`: `OncePerRequestFilter` extracting JWT from `HttpOnly` cookie and populating `SecurityContextHolder`.
   - `CustomAuthenticationEntryPoint` & `CustomAccessDeniedHandler`: standard JSON error responses (`ErrorResponse`) for 401 and 403.
-  - `SecurityConfig`: stateless security filter chain, routes permissions, BCrypt password encoder, authentication manager.
+  - `SecurityConfig`: stateless security filter chain, configurable CORS (`CORS_ALLOWED_ORIGINS`), routes permissions, BCrypt password encoder, authentication manager.
 - `controllers`:
   - `CustomerController`: (`@RestController` exposing `/api/customers`, protected).
   - `InvoiceController`: (`@RestController` exposing `/api/invoices` and `/api/customers/{customerId}/invoices`, read for `USER`/`ADMIN`, write for `ADMIN`).
@@ -83,7 +83,7 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
 | Method | Endpoint | Description | Status Codes | Auth / Roles |
 |---|---|---|---|---|
 | `GET` | `/api/customers` | List all customers (unpaged) | 200, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
-| `GET` | `/api/customers/page` | List customers with pagination (`page`, `size`, `sort`) | 200, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
+| `GET` | `/api/customers/page` | List customers with pagination and search (`page`, `size`, `sort`, `search`) | 200, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
 | `GET` | `/api/customers/{id}` | Get customer by ID | 200, 401, 403, 404 | `ROLE_USER`, `ROLE_ADMIN` |
 | `GET` | `/api/customers/email/{email}` | Get customer by Email | 200, 400, 401, 403 | `ROLE_USER`, `ROLE_ADMIN` |
 | `POST` | `/api/customers` | Create customer (`@Valid`) | 201, 400, 401, 403 | `ROLE_ADMIN` |
@@ -108,6 +108,10 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
 - `CustomerControllerTest` & `CustomerServiceImplTest`: customer controller & service coverage.
 - `InvoiceControllerTest` & `InvoiceServiceImplTest`: invoice controller & service coverage.
 - `SecurityIntegrationTest`: JWT cookie auth, `/api/auth/register`, login, logout, and RBAC rules.
+
+## Postman Collection (`postman/`)
+- `postman/Spring-agy-backend-v1.postman_collection.json`: all 25+ REST endpoints with automated test scripts and cookie/Bearer JWT capture.
+- `postman/Spring-agy-backend-v1.local.postman_environment.json`: local environment variables synced with Supabase seed data.
 
 ## Local Skills (`.agents/skills/`)
 - `spring-boot-best-practices`: layered Spring Boot conventions (`controllers`, `services`, `repositories`, `models`, `mappers`).

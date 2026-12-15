@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -53,15 +54,18 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserDto save(UserDto userDto) {
-        if (userRepository.findByEmail(userDto.email()).isPresent()) {
-            throw new EmailAlreadyExistsException("El email '" + userDto.email() + "' ya está en uso");
+        String normalizedEmail = userDto.email().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.findByEmail(normalizedEmail).isPresent()) {
+            throw new EmailAlreadyExistsException("El email '" + normalizedEmail + "' ya está en uso");
         }
+        if (userDto.password() == null || userDto.password().isBlank()) {
+            throw new IllegalArgumentException("La contraseña es obligatoria para crear un usuario");
+        }
+
         User user = userMapper.dtoToEntity(userDto);
         user.setId(null);
-
-        if (userDto.password() != null && !userDto.password().isBlank()) {
-            user.setPassword(passwordEncoder.encode(userDto.password()));
-        }
+        user.setEmail(normalizedEmail);
+        user.setPassword(passwordEncoder.encode(userDto.password()));
 
         if (user.getRoles() == null || user.getRoles().isEmpty()) {
             user.setRoles(new HashSet<>(Set.of("ROLE_USER")));
@@ -74,15 +78,16 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public Optional<UserDto> update(Long id, UserDto userDto) {
+        String normalizedEmail = userDto.email().trim().toLowerCase(Locale.ROOT);
         return userRepository.findById(id).map(userDb -> {
-            userRepository.findByEmail(userDto.email())
+            userRepository.findByEmail(normalizedEmail)
                     .filter(existing -> !existing.getId().equals(id))
                     .ifPresent(existing -> {
-                        throw new EmailAlreadyExistsException("El email '" + userDto.email() + "' ya está en uso");
+                        throw new EmailAlreadyExistsException("El email '" + normalizedEmail + "' ya está en uso");
                     });
 
             userDb.setName(userDto.name());
-            userDb.setEmail(userDto.email());
+            userDb.setEmail(normalizedEmail);
 
             if (userDto.password() != null && !userDto.password().isBlank()) {
                 userDb.setPassword(passwordEncoder.encode(userDto.password()));

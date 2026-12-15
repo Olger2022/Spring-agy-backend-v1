@@ -22,12 +22,15 @@ import java.util.Set;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.isA;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -517,5 +520,80 @@ class SecurityIntegrationTest {
         // Verificar que fue eliminada (404)
         mockMvc.perform(get("/api/invoices/{id}", invoiceId).cookie(adminCookie))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Order(18)
+    void testUnauthenticatedMeAndErrorResponsesReturnUtf8IsoJson() throws Exception {
+        mockMvc.perform(get("/api/auth/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().encoding("UTF-8"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.timestamp", isA(String.class)))
+                .andExpect(jsonPath("$.message").value("Acceso no autorizado: Debe iniciar sesión con credenciales válidas"))
+                .andExpect(jsonPath("$.path").value("/api/auth/me"));
+    }
+
+    @Test
+    @Order(19)
+    void testCorsPreflightAllowedForFrontendOrigin() throws Exception {
+        mockMvc.perform(options("/api/customers")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    @Test
+    @Order(20)
+    void testLoginNormalizationBearerHeaderAndGlobalErrorHandlers() throws Exception {
+        // Login con mayúsculas y espacios (normalización)
+        LoginRequest login = new LoginRequest("  ADMIN@example.com  ", "admin123");
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(login)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.email").value("admin@example.com"))
+                .andReturn();
+
+        Cookie cookie = loginResult.getResponse().getCookie("token");
+        assertNotNull(cookie);
+
+        // Autenticación vía Authorization: Bearer (soporte Postman/API clients)
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + cookie.getValue()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("admin@example.com"));
+
+        // Crear usuario sin contraseña debe devolver 400 (no 500)
+        String userWithoutPassword = """
+                {
+                    "name": "Sin Clave",
+                    "email": "sin.clave@example.com",
+                    "roles": ["ROLE_USER"]
+                }
+                """;
+        mockMvc.perform(post("/api/users")
+                        .cookie(cookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(userWithoutPassword))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message", containsString("contraseña")));
+
+        // JSON malformado debe devolver 400 con ErrorResponse limpio
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{invalid-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message", containsString("JSON inválido")));
+
+        // PathVariable de tipo inválido debe devolver 400 con ErrorResponse limpio
+        mockMvc.perform(get("/api/customers/abc").cookie(cookie))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message", containsString("Parámetro inválido")));
     }
 }

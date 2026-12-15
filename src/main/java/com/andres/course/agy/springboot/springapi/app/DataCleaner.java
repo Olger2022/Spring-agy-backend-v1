@@ -8,9 +8,11 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Component
@@ -155,12 +157,19 @@ public class DataCleaner implements CommandLineRunner {
                 nameBuilder.append(parts[i]);
             }
             String name = nameBuilder.toString();
-            String email = (parts[2] + "." + parts[0] + phoneSeq + "@logrono.gob.ec").toLowerCase();
+            String emailLocal = sanitizeForEmail(parts[2] + "." + parts[0] + phoneSeq);
+            String email = emailLocal + "@logrono.gob.ec";
             String phone = "555-" + phoneSeq;
             sample.add(new Customer(name, lastname, email, phone));
             phoneSeq++;
         }
         customerRepository.saveAll(sample);
         System.out.println("✅ Se insertaron " + sample.size() + " clientes ficticios con datos generados.");
+    }
+
+    private String sanitizeForEmail(String input) {
+        String normalized = Normalizer.normalize(input, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        return normalized.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "");
     }
 }

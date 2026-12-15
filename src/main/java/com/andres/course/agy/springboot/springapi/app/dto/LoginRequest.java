@@ -11,4 +11,9 @@ public record LoginRequest(
         @NotBlank(message = "La contraseña no puede estar vacía")
         String password
 ) {
+    public LoginRequest {
+        if (email != null) {
+            email = email.trim();
+        }
+    }
 }

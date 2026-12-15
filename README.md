@@ -13,7 +13,7 @@ API REST empresarial desarrollada con **Spring Boot 4.1.0**, **Java 25**, **Spri
   - `ROLE_USER`: lectura de clientes y facturas.
   - `ROLE_ADMIN`: administración completa (CRUD) de clientes, facturas y usuarios.
 - **Gestión de Clientes (`/api/customers`)**: listado completo, paginación y ordenamiento (`/page`), búsqueda por ID o correo electrónico y validación de unicidad de email.
-- **Sistema de Facturación (`/api/invoices` y `/api/customers/{customerId}/invoices`)**: creación y edición de facturas con múltiples líneas de detalle (`InvoiceItem`), cálculo automático de totales y `line_total`, estados (`DRAFT`, `ISSUED`, `PAID`, `CANCELLED`), filtro por cliente, búsqueda y paginación.
+- **Sistema de Facturación (`/api/invoices` y `/api/customers/{customerId}/invoices`)**: creación y edición de facturas con múltiples líneas de detalle (`InvoiceItem`), cálculo automático de totales y `line_total`, estados (`DRAFT`, `PENDING`, `PAID`, `CANCELLED`), filtro por cliente, búsqueda y paginación.
 - **Gestión de Usuarios (`/api/users`)**: CRUD exclusivo para administradores con asignación de roles y ocultamiento de contraseñas en respuestas JSON (`WRITE_ONLY`).
 - **Manejo centralizado de excepciones**: respuestas estandarizadas (`ErrorResponse`) para errores `400`, `401`, `403`, `404` y validaciones `@Valid`.
 - **Base de datos en la nube y pruebas aisladas**: persistencia en **PostgreSQL (Supabase)** mediante Session Pooler con `sslmode=require`, y base de datos **H2 en memoria** para el perfil `test`.
@@ -64,6 +64,8 @@ JWT_SECRET=<clave-secreta-hmac-sha256-de-al-menos-32-caracteres>
 JWT_EXPIRATION=86400000
 JWT_COOKIE_NAME=token
 JWT_COOKIE_SECURE=false
+
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
 ```
 
 ### 2. Ejecutar la aplicación
@@ -104,7 +106,7 @@ La API quedará disponible en `http://localhost:8080` y el estado de salud en `h
 | Método | Ruta | Descripción | Roles |
 |---|---|---|---|
 | `GET` | `/api/customers` | Lista todos los clientes | `USER`, `ADMIN` |
-| `GET` | `/api/customers/page` | Lista paginada (`page`, `size`, `sort`) | `USER`, `ADMIN` |
+| `GET` | `/api/customers/page` | Lista paginada (`page`, `size`, `sort`, `search`) | `USER`, `ADMIN` |
 | `GET` | `/api/customers/{id}` | Obtiene cliente por ID | `USER`, `ADMIN` |
 | `GET` | `/api/customers/email/{email}` | Obtiene cliente por email | `USER`, `ADMIN` |
 | `POST` | `/api/customers` | Crea un cliente | `ADMIN` |
@@ -143,3 +145,14 @@ Al iniciar sobre una base de datos vacía (`DataCleaner`), se crean cuentas de d
 |---|---|---|---|
 | **Administrador** | `admin@example.com` | `admin123` | `ROLE_ADMIN`, `ROLE_USER` |
 | **Usuario Estándar** | `user@example.com` | `user123` | `ROLE_USER` |
+
+---
+
+## Colección de Postman
+
+El repositorio incluye una colección y entorno local sincronizados con todos los endpoints de la API y los datos de Supabase:
+
+- **Colección**: `postman/Spring-agy-backend-v1.postman_collection.json`
+- **Entorno local**: `postman/Spring-agy-backend-v1.local.postman_environment.json`
+
+Importa ambos archivos en Postman, selecciona el entorno **Spring-agy-backend-v1 (Local)** y ejecuta `Auth > Login (Admin)` para guardar automáticamente la cookie `HttpOnly` (`token`) y la variable `{{jwtToken}}`.

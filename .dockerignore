@@ -10,3 +10,4 @@ target
 *.md
 skills-lock.json
 mvnw.cmd
+postman

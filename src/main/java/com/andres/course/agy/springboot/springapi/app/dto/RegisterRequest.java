@@ -17,4 +17,12 @@ public record RegisterRequest(
         @Size(min = 6, max = 100, message = "La contraseña debe tener entre 6 y 100 caracteres")
         String password
 ) {
+    public RegisterRequest {
+        if (name != null) {
+            name = name.trim();
+        }
+        if (email != null) {
+            email = email.trim();
+        }
+    }
 }

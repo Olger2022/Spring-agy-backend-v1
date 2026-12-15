@@ -17,27 +17,45 @@ public class JwtCookieUtil {
     @Value("${jwt.cookie-secure:false}")
     private boolean cookieSecure;
 
+    @Value("${jwt.cookie-same-site:Lax}")
+    private String cookieSameSite;
+
     @Value("${jwt.expiration:86400000}")
     private long expiration;
 
     public ResponseCookie createJwtCookie(String token) {
+        String resolvedSameSite = resolveSameSite();
+        boolean resolvedSecure = resolveSecure(resolvedSameSite);
         return ResponseCookie.from(cookieName, token)
                 .httpOnly(true)
-                .secure(cookieSecure)
+                .secure(resolvedSecure)
                 .path("/")
                 .maxAge(Duration.ofMillis(expiration))
-                .sameSite("Lax")
+                .sameSite(resolvedSameSite)
                 .build();
     }
 
     public ResponseCookie createCleanJwtCookie() {
+        String resolvedSameSite = resolveSameSite();
+        boolean resolvedSecure = resolveSecure(resolvedSameSite);
         return ResponseCookie.from(cookieName, "")
                 .httpOnly(true)
-                .secure(cookieSecure)
+                .secure(resolvedSecure)
                 .path("/")
                 .maxAge(0)
-                .sameSite("Lax")
+                .sameSite(resolvedSameSite)
                 .build();
+    }
+
+    private String resolveSameSite() {
+        if (cookieSameSite == null || cookieSameSite.isBlank()) {
+            return "Lax";
+        }
+        return cookieSameSite.trim();
+    }
+
+    private boolean resolveSecure(String sameSite) {
+        return cookieSecure || "None".equalsIgnoreCase(sameSite);
     }
 
     public String extractJwtFromRequest(HttpServletRequest request) {

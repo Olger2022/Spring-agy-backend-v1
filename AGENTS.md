@@ -9,7 +9,8 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
 ## Tech Stack & Versions
 - **Java**: 25
 - **Spring Boot**: 4.1.0 (WebMvc, Security, Data JPA, Validation, Actuator, DevTools)
-- **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with `HttpOnly` Cookies (`SameSite=Lax`) & BCrypt
+- **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with `HttpOnly` Cookies (configurable `JWT_COOKIE_SAME_SITE` `Lax`/`None` and `JWT_COOKIE_SECURE`) & BCrypt
+- **Deployment**: Multi-stage `Dockerfile` (JDK 25 → JRE 25, non-root user, `HEALTHCHECK`), `docker-compose.yml`, dynamic `PORT`, `server.forward-headers-strategy=framework`, and CORS wildcard patterns (`CORS_ALLOWED_ORIGINS`) for Vercel production & preview URLs
 - **Database**: PostgreSQL en Supabase (Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile)
 - **Environment Config**: `application.properties` loads secrets via `spring.config.import=optional:file:.env[.properties]` (template in `.env.example`; `.env` is gitignored)
 - **Initial Data**: `DataCleaner` (idempotent startup seeding for `!test` profile) and `src/main/resources/import.sql` (for H2 `test` profile) with sample customers and initial demo users (`admin@example.com` / `admin123`, `user@example.com` / `user123`)
@@ -44,11 +45,11 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
   - `UserService` interface & `UserServiceImpl` (user CRUD, BCrypt password encoding, email uniqueness).
 - `security`:
   - `JwtService`: token generation, signature validation (HMAC-SHA256), claims and username extraction.
-  - `JwtCookieUtil`: creation of `HttpOnly` and `SameSite=Lax` cookies, token extraction from cookies/headers, cleanup on logout.
+  - `JwtCookieUtil`: creation of `HttpOnly` cookies with configurable `SameSite` (`Lax`/`None`, auto-enforcing `Secure=true` for `None` cross-site Vercel deployments), token extraction from cookies/headers, cleanup on logout.
   - `UserDetailsServiceImpl`: loads user by email into Spring Security `UserDetails`.
   - `JwtAuthenticationFilter`: `OncePerRequestFilter` extracting JWT from `HttpOnly` cookie and populating `SecurityContextHolder`.
   - `CustomAuthenticationEntryPoint` & `CustomAccessDeniedHandler`: standard JSON error responses (`ErrorResponse`) for 401 and 403.
-  - `SecurityConfig`: stateless security filter chain, configurable CORS (`CORS_ALLOWED_ORIGINS`), routes permissions, BCrypt password encoder, authentication manager.
+  - `SecurityConfig`: stateless security filter chain, configurable CORS origin patterns (`CORS_ALLOWED_ORIGINS`), routes permissions, BCrypt password encoder, authentication manager.
 - `controllers`:
   - `CustomerController`: (`@RestController` exposing `/api/customers`, protected).
   - `InvoiceController`: (`@RestController` exposing `/api/invoices` and `/api/customers/{customerId}/invoices`, read for `USER`/`ADMIN`, write for `ADMIN`).

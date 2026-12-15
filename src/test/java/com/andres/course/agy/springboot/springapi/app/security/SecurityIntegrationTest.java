@@ -543,6 +543,14 @@ class SecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
                 .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+        // Patrón wildcard para despliegues preview en Vercel
+        mockMvc.perform(options("/api/invoices")
+                        .header("Origin", "https://react-agy-frontend-v1-git-main.vercel.app")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://react-agy-frontend-v1-git-main.vercel.app"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
     }
 
     @Test

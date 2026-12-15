@@ -56,6 +56,8 @@ src/main/java/.../app/
 Copia `.env.example` a `.env` en la raíz del proyecto y completa tus credenciales (el archivo `.env` está excluido de Git):
 
 ```env
+PORT=8080
+
 DB_URL=jdbc:postgresql://<host>:5432/postgres?sslmode=require
 DB_USERNAME=postgres.<project-ref>
 DB_PASSWORD=<tu-password-supabase>
@@ -64,6 +66,7 @@ JWT_SECRET=<clave-secreta-hmac-sha256-de-al-menos-32-caracteres>
 JWT_EXPIRATION=86400000
 JWT_COOKIE_NAME=token
 JWT_COOKIE_SECURE=false
+JWT_COOKIE_SAME_SITE=Lax
 
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
 ```
@@ -89,6 +92,30 @@ La API quedará disponible en `http://localhost:8080` y el estado de salud en `h
 # Generar paquete JAR
 ./mvnw -DskipTests package
 ```
+
+### 4. Despliegue con Docker y Sincronización con Vercel
+
+El proyecto incluye `Dockerfile` multi-etapa (JDK 25 → JRE 25 con `HEALTHCHECK` y usuario no-root) y `docker-compose.yml`:
+
+```bash
+# Construir y levantar el contenedor usando .env
+docker compose up --build -d
+
+# Verificar salud del contenedor
+docker ps
+curl http://localhost:8080/actuator/health
+```
+
+Cuando el frontend React se despliega en **Vercel** sobre HTTPS en un dominio distinto al backend Docker, configura estas variables de entorno en el contenedor:
+
+```env
+PORT=8080
+JWT_COOKIE_SECURE=true
+JWT_COOKIE_SAME_SITE=None
+CORS_ALLOWED_ORIGINS=https://react-agy-frontend-v1.vercel.app,https://react-agy-frontend-v1-*.vercel.app
+```
+
+> `SecurityConfig` usa patrones de origen (`allowedOriginPatterns`) con `allowCredentials=true` para admitir despliegues *preview* de Vercel, y `JwtCookieUtil` garantiza automáticamente `Secure=true` cuando `JWT_COOKIE_SAME_SITE=None`.
 
 ---
 

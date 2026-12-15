@@ -1,0 +1,12 @@
+.git
+.gitignore
+.gitattributes
+.env
+.env.*
+.vscode
+.idea
+.agents
+target
+*.md
+skills-lock.json
+mvnw.cmd

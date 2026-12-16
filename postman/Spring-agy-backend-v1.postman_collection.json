@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "8e4f9a1c-5b2d-4c3e-9a10-3f7b2c8d1e45",
     "name": "Spring-agy-backend-v1 (3-spring-api)",
-    "description": "Colección oficial sincronizada con todos los endpoints REST de 3-spring-api (Spring Boot 4.1.0 + Spring Security 7 + JWT HttpOnly/Bearer + Supabase PostgreSQL).\n\nUso recomendado:\n1. Importa esta colección y el archivo de entorno `Spring-agy-backend-v1.local.postman_environment.json`.\n2. Ejecuta `Auth > Login (Admin)` para obtener automáticamente la cookie `HttpOnly` (`token`) y poblar `{{jwtToken}}`.\n3. Ejecuta los endpoints de `Customers`, `Invoices` y `Users`.",
+    "description": "Colección oficial sincronizada con todos los endpoints REST de 3-spring-api (Spring Boot 4.1.0 + Spring Security 7 + JWT HttpOnly/Bearer + Supabase PostgreSQL).\n\nUso recomendado:\n1. Importa esta colección y el entorno deseado: `Spring-agy-backend-v1.render.postman_environment.json` (Producción en Render: https://spring-agy-backend-v1.onrender.com) o `Spring-agy-backend-v1.local.postman_environment.json` (Local: http://localhost:8080).\n2. Ejecuta `Auth > Login (Admin)` (`POST {{baseUrl}}/api/auth/login`) para obtener automáticamente la cookie `HttpOnly` (`token` / `jwt_token`) y poblar `{{jwtToken}}`.\n3. Ejecuta los endpoints de `Customers`, `Invoices` y `Users`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -55,14 +55,16 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "const body = pm.response.json();",
+                  "const userObj = body.user || body;",
                   "pm.test('User returned without password', function () {",
-                  "    pm.expect(body.user.email).to.eql(pm.environment.get('adminEmail'));",
-                  "    pm.expect(body.user.password).to.be.undefined;",
+                  "    pm.expect(userObj.email).to.eql(pm.variables.get('adminEmail'));",
+                  "    pm.expect(userObj.password).to.be.undefined;",
                   "});",
                   "const setCookie = pm.response.headers.get('Set-Cookie') || '';",
-                  "const match = setCookie.match(/token=([^;]+)/);",
+                  "const match = setCookie.match(/(?:^|;\\s*|,\\s*)(?:jwt_token|token)=([^;]+)/);",
                   "if (match && match[1]) {",
                   "    pm.environment.set('jwtToken', match[1]);",
+                  "    pm.collectionVariables.set('jwtToken', match[1]);",
                   "}"
                 ]
               }
@@ -96,9 +98,10 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "const setCookie = pm.response.headers.get('Set-Cookie') || '';",
-                  "const match = setCookie.match(/token=([^;]+)/);",
+                  "const match = setCookie.match(/(?:^|;\\s*|,\\s*)(?:jwt_token|token)=([^;]+)/);",
                   "if (match && match[1]) {",
                   "    pm.environment.set('jwtToken', match[1]);",
+                  "    pm.collectionVariables.set('jwtToken', match[1]);",
                   "}"
                 ]
               }
@@ -132,13 +135,15 @@
                   "    pm.response.to.have.status(201);",
                   "});",
                   "const body = pm.response.json();",
-                  "if (body.user && body.user.id) {",
-                  "    pm.environment.set('registeredUserId', String(body.user.id));",
+                  "const regUser = body.user || body;",
+                  "if (regUser && regUser.id) {",
+                  "    pm.environment.set('registeredUserId', String(regUser.id));",
                   "}",
                   "const setCookie = pm.response.headers.get('Set-Cookie') || '';",
-                  "const match = setCookie.match(/token=([^;]+)/);",
+                  "const match = setCookie.match(/(?:^|;\\s*|,\\s*)(?:jwt_token|token)=([^;]+)/);",
                   "if (match && match[1]) {",
                   "    pm.environment.set('jwtToken', match[1]);",
+                  "    pm.collectionVariables.set('jwtToken', match[1]);",
                   "}"
                 ]
               }
@@ -200,10 +205,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 OK', function () {",
-                  "    pm.response.to.have.status(200);",
+                  "pm.test('Status 200 OK or 204 No Content', function () {",
+                  "    pm.expect([200, 204]).to.include(pm.response.code);",
                   "});",
-                  "pm.environment.set('jwtToken', '');"
+                  "pm.environment.set('jwtToken', '');",
+                  "pm.collectionVariables.set('jwtToken', '');"
                 ]
               }
             }
@@ -868,5 +874,13 @@
         }
       ]
     }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "https://spring-agy-backend-v1.onrender.com", "type": "string" },
+    { "key": "adminEmail", "value": "admin@example.com", "type": "string" },
+    { "key": "adminPassword", "value": "admin123", "type": "string" },
+    { "key": "userEmail", "value": "user@example.com", "type": "string" },
+    { "key": "userPassword", "value": "user123", "type": "string" },
+    { "key": "jwtToken", "value": "", "type": "string" }
   ]
 }

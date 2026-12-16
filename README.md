@@ -1,6 +1,7 @@
 # Spring-agy-backend-v1 (`3-spring-api`)
 
-> **Frontend asociado:** [React-agy-frontend-v1](https://github.com/Olger2022/React-agy-frontend-v1) (`4-react-app` — GestiónPro)
+> **Frontend asociado:** [React-agy-frontend-v1](https://github.com/Olger2022/React-agy-frontend-v1) (`4-react-app` — GestiónPro · Producción: `https://factura-nine-vert.vercel.app`)
+> **Backend en producción (Render):** `https://spring-agy-backend-v1-r66k.onrender.com`
 
 ## Descripción y Resumen
 
@@ -100,9 +101,9 @@ La API quedará disponible en `http://localhost:8080` y el estado de salud en `h
 ./mvnw -DskipTests package
 ```
 
-### 4. Despliegue con Docker y Sincronización con Vercel
+### 4. Despliegue con Docker, Render (`render.yaml`) y Vercel
 
-El proyecto incluye `Dockerfile` multi-etapa basado en Alpine (`eclipse-temurin:25-jdk-alpine` → `eclipse-temurin:25-jre-alpine` con `HEALTHCHECK` y usuario no-root) y `docker-compose.yml`:
+El proyecto incluye `Dockerfile` multi-etapa basado en Alpine (`eclipse-temurin:25-jdk-alpine` → `eclipse-temurin:25-jre-alpine`, `JAVA_OPTS="-XX:MaxRAMPercentage=65.0 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"`, `HEALTHCHECK` y usuario no-root), `docker-compose.yml` y Blueprint oficial de Render (`render.yaml`):
 
 ```bash
 # Construir y levantar el contenedor usando .env
@@ -113,16 +114,17 @@ docker ps
 curl http://localhost:8080/actuator/health
 ```
 
-Cuando el frontend React se despliega en **Vercel** sobre HTTPS en un dominio distinto al backend Docker, configura estas variables de entorno en el contenedor:
+Cuando el frontend React se despliega en **Vercel** (`https://factura-nine-vert.vercel.app`) sobre HTTPS en un dominio distinto al backend en **Render** (`https://spring-agy-backend-v1-r66k.onrender.com`), configura estas variables de entorno (ya predefinidas en `render.yaml`):
 
 ```env
 PORT=8080
 JWT_COOKIE_SECURE=true
 JWT_COOKIE_SAME_SITE=None
-CORS_ALLOWED_ORIGINS=https://react-agy-frontend-v1.vercel.app,https://react-agy-frontend-v1-*.vercel.app
+CORS_ALLOWED_ORIGINS=https://factura-nine-vert.vercel.app,https://factura-*.vercel.app,https://react-agy-frontend-v1.vercel.app,https://react-agy-frontend-v1-*.vercel.app,http://localhost:5173
+JPA_SHOW_SQL=false
 ```
 
-> `SecurityConfig` usa patrones de origen (`allowedOriginPatterns`) con `allowCredentials=true` para admitir despliegues *preview* de Vercel, y `JwtCookieUtil` garantiza automáticamente `Secure=true` cuando `JWT_COOKIE_SAME_SITE=None`.
+> `SecurityConfig` usa patrones de origen (`allowedOriginPatterns`) con `allowCredentials=true` y normalización de barras finales para admitir despliegues de producción y *preview* en Vercel, y `JwtCookieUtil` garantiza automáticamente `Secure=true` y `Partitioned` (CHIPS) cuando `JWT_COOKIE_SAME_SITE=None`.
 
 ---
 
@@ -187,9 +189,10 @@ Al iniciar sobre una base de datos vacía (`DataCleaner`), se crean cuentas de d
 El repositorio incluye una colección y entorno local sincronizados con todos los endpoints de la API y los datos de Supabase:
 
 - **Colección**: `postman/Spring-agy-backend-v1.postman_collection.json`
-- **Entorno local**: `postman/Spring-agy-backend-v1.local.postman_environment.json`
+- **Entorno Render (Producción)**: `postman/Spring-agy-backend-v1.render.postman_environment.json` (`https://spring-agy-backend-v1-r66k.onrender.com`)
+- **Entorno local**: `postman/Spring-agy-backend-v1.local.postman_environment.json` (`http://localhost:8080`)
 
-Importa ambos archivos en Postman, selecciona el entorno **Spring-agy-backend-v1 (Local)** y ejecuta `Auth > Login (Admin)` para guardar automáticamente la cookie `HttpOnly` (`token`) y la variable `{{jwtToken}}`.
+Importa la colección y el entorno deseado en Postman y ejecuta `Auth > Login (Admin)` para guardar automáticamente la cookie `HttpOnly` (`token`) y la variable `{{jwtToken}}`.
 
 ---
 

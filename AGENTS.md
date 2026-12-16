@@ -3,14 +3,14 @@
 ## Overview
 Spring Boot REST API for **Customer**, **Invoice**, and **User** management with Spring Security and JWT in `HttpOnly` cookies, following layered architecture and clean code best practices.
 
-- **Backend Repository**: `https://github.com/Olger2022/Spring-agy-backend-v1`
-- **Frontend Repository**: `https://github.com/Olger2022/React-agy-frontend-v1` (`../4-react-app`)
+- **Backend Repository**: `https://github.com/Olger2022/Spring-agy-backend-v1` (Render: `https://spring-agy-backend-v1-r66k.onrender.com`)
+- **Frontend Repository**: `https://github.com/Olger2022/React-agy-frontend-v1` (`../4-react-app` · Vercel: `https://factura-nine-vert.vercel.app`)
 
 ## Tech Stack & Versions
 - **Java**: 25
 - **Spring Boot**: 4.1.0 (WebMvc, Security, Data JPA, Validation, Actuator, DevTools)
-- **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with `HttpOnly` Cookies (configurable `JWT_COOKIE_SAME_SITE` `Lax`/`None` and `JWT_COOKIE_SECURE`) & BCrypt
-- **Deployment**: Multi-stage `Dockerfile` (`eclipse-temurin:25-jdk-alpine` → `eclipse-temurin:25-jre-alpine`, non-root user, `HEALTHCHECK`), `docker-compose.yml`, dynamic `PORT`, `server.forward-headers-strategy=framework`, and CORS wildcard patterns (`CORS_ALLOWED_ORIGINS`) for Vercel production & preview URLs
+- **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with `HttpOnly` Cookies (configurable `JWT_COOKIE_SAME_SITE` `Lax`/`None`, auto-enforcing `Secure=true` and `Partitioned` CHIPS when `SameSite=None`) & BCrypt
+- **Deployment**: Multi-stage `Dockerfile` (`eclipse-temurin:25-jdk-alpine` → `eclipse-temurin:25-jre-alpine`, `JAVA_OPTS="-XX:MaxRAMPercentage=65.0 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"`, non-root user, `HEALTHCHECK`), `render.yaml` Blueprint, `docker-compose.yml`, dynamic `PORT`, `server.forward-headers-strategy=framework`, and CORS wildcard patterns (`CORS_ALLOWED_ORIGINS`, defaulting to localhost + `factura-nine-vert.vercel.app` & `react-agy-frontend-v1.vercel.app` with trailing-slash normalization)
 - **Database & Supabase**: PostgreSQL en Supabase (Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile), plus Supabase API properties (`supabase.url`, `supabase.anon-key`, `supabase.publishable-key`)
 - **MCP Integrations (`.mcp.json`)**: Declarative MCP server configuration for **Supabase** (DB/migrations/logs), **Chrome DevTools** (`chrome-devtools-mcp` via `http://127.0.0.1:9222` for E2E frontend verification), and **GitHub** (`@modelcontextprotocol/server-github` with placeholder token, never committing real PATs)
 - **Environment Config**: `application.properties` loads secrets via `spring.config.import=optional:file:.env[.properties]` (template in `.env.example` including `DB_*`, `SUPABASE_*`, `JWT_*`, `CORS_ALLOWED_ORIGINS`, `PORT`; `.env` is gitignored)
@@ -113,8 +113,9 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
 - `SecurityIntegrationTest`: JWT cookie auth, `/api/auth/register`, login, logout, and RBAC rules.
 
 ## Postman Collection (`postman/`)
-- `postman/Spring-agy-backend-v1.postman_collection.json`: all 25+ REST endpoints with automated test scripts and cookie/Bearer JWT capture.
-- `postman/Spring-agy-backend-v1.local.postman_environment.json`: local environment variables synced with Supabase seed data.
+- `postman/Spring-agy-backend-v1.postman_collection.json`: all 25+ REST endpoints with automated test scripts and cookie/Bearer JWT capture (compatible with `token` and `jwt_token`).
+- `postman/Spring-agy-backend-v1.render.postman_environment.json`: Render production environment (`https://spring-agy-backend-v1-r66k.onrender.com`).
+- `postman/Spring-agy-backend-v1.local.postman_environment.json`: local environment variables (`http://localhost:8080`) synced with Supabase seed data.
 
 ## Local Skills (`.agents/skills/`)
 - `spring-boot-best-practices`: layered Spring Boot conventions (`controllers`, `services`, `repositories`, `models`, `mappers`).

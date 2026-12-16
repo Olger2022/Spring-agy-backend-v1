@@ -24,6 +24,7 @@ class JwtCookieUtilTest {
         assertEquals("Lax", cookie.getSameSite());
         assertTrue(cookie.isHttpOnly());
         assertFalse(cookie.isSecure());
+        assertFalse(cookie.isPartitioned());
     }
 
     @Test
@@ -40,8 +41,10 @@ class JwtCookieUtilTest {
         assertEquals("None", cookie.getSameSite());
         assertTrue(cookie.isHttpOnly());
         assertTrue(cookie.isSecure());
+        assertTrue(cookie.isPartitioned());
         assertEquals("None", cleanCookie.getSameSite());
         assertTrue(cleanCookie.isSecure());
+        assertTrue(cleanCookie.isPartitioned());
         assertEquals(0, cleanCookie.getMaxAge().getSeconds());
     }
 }

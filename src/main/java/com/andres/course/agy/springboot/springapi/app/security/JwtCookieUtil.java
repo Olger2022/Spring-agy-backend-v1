@@ -25,10 +25,12 @@ public class JwtCookieUtil {
 
     public ResponseCookie createJwtCookie(String token) {
         String resolvedSameSite = resolveSameSite();
+        boolean isCrossSite = "None".equalsIgnoreCase(resolvedSameSite);
         boolean resolvedSecure = resolveSecure(resolvedSameSite);
         return ResponseCookie.from(cookieName, token)
                 .httpOnly(true)
                 .secure(resolvedSecure)
+                .partitioned(isCrossSite)
                 .path("/")
                 .maxAge(Duration.ofMillis(expiration))
                 .sameSite(resolvedSameSite)
@@ -37,10 +39,12 @@ public class JwtCookieUtil {
 
     public ResponseCookie createCleanJwtCookie() {
         String resolvedSameSite = resolveSameSite();
+        boolean isCrossSite = "None".equalsIgnoreCase(resolvedSameSite);
         boolean resolvedSecure = resolveSecure(resolvedSameSite);
         return ResponseCookie.from(cookieName, "")
                 .httpOnly(true)
                 .secure(resolvedSecure)
+                .partitioned(isCrossSite)
                 .path("/")
                 .maxAge(0)
                 .sameSite(resolvedSameSite)

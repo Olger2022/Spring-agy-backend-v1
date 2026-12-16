@@ -3,6 +3,7 @@ package com.andres.course.agy.springboot.springapi.app.controllers;
 import com.andres.course.agy.springboot.springapi.app.dto.AuthResponse;
 import com.andres.course.agy.springboot.springapi.app.dto.LoginRequest;
 import com.andres.course.agy.springboot.springapi.app.dto.RegisterRequest;
+import com.andres.course.agy.springboot.springapi.app.dto.SessionResponse;
 import com.andres.course.agy.springboot.springapi.app.dto.UserDto;
 import com.andres.course.agy.springboot.springapi.app.exceptions.UserNotFoundException;
 import com.andres.course.agy.springboot.springapi.app.security.JwtCookieUtil;
@@ -96,6 +97,19 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cleanCookie.toString())
                 .body(Map.of("message", "Sesión cerrada correctamente"));
+    }
+
+    @GetMapping("/session")
+    public ResponseEntity<SessionResponse> getSessionStatus() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
+            return ResponseEntity.ok(new SessionResponse(false, null));
+        }
+
+        String email = authentication.getName();
+        return userService.findByEmail(email)
+                .map(user -> ResponseEntity.ok(new SessionResponse(true, user)))
+                .orElseGet(() -> ResponseEntity.ok(new SessionResponse(false, null)));
     }
 
     @GetMapping("/me")

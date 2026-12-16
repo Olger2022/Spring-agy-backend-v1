@@ -88,6 +88,7 @@ public class SecurityConfig {
 
                         // Rutas públicas
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/logout").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/session").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/error").permitAll()

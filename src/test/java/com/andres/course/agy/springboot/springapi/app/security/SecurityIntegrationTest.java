@@ -23,6 +23,7 @@ import java.util.Set;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.isA;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -625,5 +626,38 @@ class SecurityIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message", containsString("Parámetro inválido")));
+    }
+
+    @Test
+    @Order(21)
+    void testSessionEndpointReturns200Without401ForAnonymousAndAuthenticatedUsers() throws Exception {
+        // Sin cookie: debe responder 200 OK con authenticated=false (sin generar error 401 en consola)
+        mockMvc.perform(get("/api/auth/session"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(false))
+                .andExpect(jsonPath("$.user").value(nullValue()));
+
+        // Cookie inválida: debe responder 200 OK con authenticated=false
+        mockMvc.perform(get("/api/auth/session")
+                        .cookie(new Cookie("token", "invalid.jwt.token")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(false))
+                .andExpect(jsonPath("$.user").value(nullValue()));
+
+        // Con cookie válida tras login: debe responder 200 OK con authenticated=true y el perfil del usuario
+        LoginRequest login = new LoginRequest("admin@example.com", "admin123");
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(login)))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie cookie = loginResult.getResponse().getCookie("token");
+        assertNotNull(cookie);
+
+        mockMvc.perform(get("/api/auth/session").cookie(cookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(true))
+                .andExpect(jsonPath("$.user.email").value("admin@example.com"));
     }
 }

@@ -551,6 +551,13 @@ class SecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "https://react-agy-frontend-v1-git-main.vercel.app"))
                 .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+
+        // Actuator health con Origin de Vercel debe responder 200 con cabeceras CORS
+        mockMvc.perform(get("/actuator/health")
+                        .header("Origin", "https://react-agy-frontend-v1.vercel.app"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://react-agy-frontend-v1.vercel.app"))
+                .andExpect(jsonPath("$.status").value("UP"));
     }
 
     @Test
@@ -594,6 +601,13 @@ class SecurityIntegrationTest {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{invalid-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message", containsString("JSON inválido")));
+
+        // Login sin cuerpo debe devolver 400 (no 500)
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message", containsString("JSON inválido")));

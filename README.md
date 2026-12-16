@@ -102,7 +102,7 @@ La API quedará disponible en `http://localhost:8080` y el estado de salud en `h
 
 ### 4. Despliegue con Docker y Sincronización con Vercel
 
-El proyecto incluye `Dockerfile` multi-etapa (JDK 25 → JRE 25 con `HEALTHCHECK` y usuario no-root) y `docker-compose.yml`:
+El proyecto incluye `Dockerfile` multi-etapa basado en Alpine (`eclipse-temurin:25-jdk-alpine` → `eclipse-temurin:25-jre-alpine` con `HEALTHCHECK` y usuario no-root) y `docker-compose.yml`:
 
 ```bash
 # Construir y levantar el contenedor usando .env
@@ -196,4 +196,7 @@ Importa ambos archivos en Postman, selecciona el entorno **Spring-agy-backend-v1
 ## Pruebas e Integración MCP
 
 - **Suite de pruebas (`src/test/`)**: `ApplicationTests`, `CustomerControllerTest`, `CustomerServiceImplTest`, `InvoiceControllerTest`, `InvoiceServiceImplTest`, `JwtCookieUtilTest` y `SecurityIntegrationTest` (aisladas en H2 con perfil `test`).
-- **Supabase MCP (`.mcp.json`)**: configuración declarativa para conectar herramientas MCP con el proyecto Supabase asociado.
+- **Servidores MCP (`.mcp.json`)**: configuración declarativa para conectar herramientas MCP con:
+  - **Supabase**: consulta de base de datos, migraciones, logs y documentación del proyecto.
+  - **Chrome DevTools** (`chrome-devtools-mcp`): pruebas E2E e inspección de red/consola sobre `http://127.0.0.1:9222`.
+  - **GitHub** (`@modelcontextprotocol/server-github`): gestión de repositorios, commits, ramas y pull requests (usando variable/token personal sin exponer secretos en Git).

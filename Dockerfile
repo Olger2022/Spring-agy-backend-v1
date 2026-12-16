@@ -1,5 +1,5 @@
-# Etapa 1: Compilación y empaquetado con JDK 25
-FROM eclipse-temurin:25-jdk AS build
+# Etapa 1: Compilación y empaquetado con JDK 25 (Alpine)
+FROM eclipse-temurin:25-jdk-alpine AS build
 
 WORKDIR /workspace
 
@@ -14,15 +14,14 @@ RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw -B dependency:go-offline
 COPY src src
 RUN ./mvnw -B -DskipTests clean package && cp target/*.jar app.jar
 
-# Etapa 2: Imagen liviana de ejecución con JRE 25
-FROM eclipse-temurin:25-jre
+# Etapa 2: Imagen liviana de ejecución con JRE 25 (Alpine)
+FROM eclipse-temurin:25-jre-alpine
 
 WORKDIR /app
 
 # Instalar curl para HEALTHCHECK y crear usuario sin privilegios de root
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system spring && useradd --system --gid spring spring
+RUN apk add --no-cache curl \
+    && addgroup -S spring && adduser -S -G spring spring
 
 COPY --from=build --chown=spring:spring /workspace/app.jar app.jar
 

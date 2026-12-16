@@ -10,8 +10,9 @@ Spring Boot REST API for **Customer**, **Invoice**, and **User** management with
 - **Java**: 25
 - **Spring Boot**: 4.1.0 (WebMvc, Security, Data JPA, Validation, Actuator, DevTools)
 - **Security & JWT**: Spring Security 7.1.0 + JJWT 0.12.6 with `HttpOnly` Cookies (configurable `JWT_COOKIE_SAME_SITE` `Lax`/`None` and `JWT_COOKIE_SECURE`) & BCrypt
-- **Deployment**: Multi-stage `Dockerfile` (JDK 25 → JRE 25, non-root user, `HEALTHCHECK`), `docker-compose.yml`, dynamic `PORT`, `server.forward-headers-strategy=framework`, and CORS wildcard patterns (`CORS_ALLOWED_ORIGINS`) for Vercel production & preview URLs
-- **Database & Supabase**: PostgreSQL en Supabase (Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile), plus Supabase API properties (`supabase.url`, `supabase.anon-key`, `supabase.publishable-key`) and Supabase MCP config in `.mcp.json`
+- **Deployment**: Multi-stage `Dockerfile` (`eclipse-temurin:25-jdk-alpine` → `eclipse-temurin:25-jre-alpine`, non-root user, `HEALTHCHECK`), `docker-compose.yml`, dynamic `PORT`, `server.forward-headers-strategy=framework`, and CORS wildcard patterns (`CORS_ALLOWED_ORIGINS`) for Vercel production & preview URLs
+- **Database & Supabase**: PostgreSQL en Supabase (Session Pooler IPv4 con `sslmode=require`, schema `public`; H2 in-memory isolated for `test` profile), plus Supabase API properties (`supabase.url`, `supabase.anon-key`, `supabase.publishable-key`)
+- **MCP Integrations (`.mcp.json`)**: Declarative MCP server configuration for **Supabase** (DB/migrations/logs), **Chrome DevTools** (`chrome-devtools-mcp` via `http://127.0.0.1:9222` for E2E frontend verification), and **GitHub** (`@modelcontextprotocol/server-github` with placeholder token, never committing real PATs)
 - **Environment Config**: `application.properties` loads secrets via `spring.config.import=optional:file:.env[.properties]` (template in `.env.example` including `DB_*`, `SUPABASE_*`, `JWT_*`, `CORS_ALLOWED_ORIGINS`, `PORT`; `.env` is gitignored)
 - **Initial Data**: `DataCleaner` (idempotent startup seeding for `!test` profile) and `src/main/resources/import.sql` (for H2 `test` profile) with sample customers and initial demo users (`admin@example.com` / `admin123`, `user@example.com` / `user123`)
 - **Build Tool**: Maven Wrapper (`./mvnw` / `.\mvnw.cmd`)

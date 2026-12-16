@@ -23,7 +23,6 @@ public record InvoiceDto(
         InvoiceStatus status,
         OffsetDateTime issuedAt,
         @NotEmpty(message = "La factura debe tener al menos un ítem")
-        @Valid
-        List<InvoiceItemDto> items
+        List<@Valid InvoiceItemDto> items
 ) {
 }

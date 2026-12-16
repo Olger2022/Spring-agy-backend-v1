@@ -47,7 +47,10 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public Optional<UserDto> findByEmail(String email) {
-        return userRepository.findByEmail(email)
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        return userRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
                 .map(userMapper::entityToDto);
     }
 

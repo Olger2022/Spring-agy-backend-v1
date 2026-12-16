@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -57,21 +58,31 @@ public class CustomerServiceImpl implements CustomerService {
                 .map(customerMapper::entityToDto);
     }
 
+    private static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Optional<CustomerDto> findByEmail(String email) {
-        return customerRepository.findByEmail(email)
+        String normalizedEmail = normalizeEmail(email);
+        if (normalizedEmail == null || normalizedEmail.isBlank()) {
+            return Optional.empty();
+        }
+        return customerRepository.findByEmail(normalizedEmail)
                 .map(customerMapper::entityToDto);
     }
 
     @Override
     @Transactional
     public CustomerDto save(CustomerDto customerDto) {
-        if (customerRepository.findByEmail(customerDto.email()).isPresent()) {
-            throw new EmailAlreadyExistsException("El email '" + customerDto.email() + "' ya está en uso");
+        String normalizedEmail = normalizeEmail(customerDto.email());
+        if (customerRepository.findByEmail(normalizedEmail).isPresent()) {
+            throw new EmailAlreadyExistsException("El email '" + normalizedEmail + "' ya está en uso");
         }
         Customer customer = customerMapper.dtoToEntity(customerDto);
         customer.setId(null);
+        customer.setEmail(normalizedEmail);
         Customer savedCustomer = customerRepository.save(customer);
         return customerMapper.entityToDto(savedCustomer);
     }
@@ -79,15 +90,16 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     @Transactional
     public Optional<CustomerDto> update(Long id, CustomerDto customerDto) {
+        String normalizedEmail = normalizeEmail(customerDto.email());
         return customerRepository.findById(id).map(customerDb -> {
-            customerRepository.findByEmail(customerDto.email())
+            customerRepository.findByEmail(normalizedEmail)
                     .filter(existing -> !existing.getId().equals(id))
                     .ifPresent(existing -> {
-                        throw new EmailAlreadyExistsException("El email '" + customerDto.email() + "' ya está en uso");
+                        throw new EmailAlreadyExistsException("El email '" + normalizedEmail + "' ya está en uso");
                     });
             customerDb.setName(customerDto.name());
             customerDb.setLastname(customerDto.lastname());
-            customerDb.setEmail(customerDto.email());
+            customerDb.setEmail(normalizedEmail);
             customerDb.setPhone(customerDto.phone());
             customerDb.setDescription(customerDto.description());
             Customer updatedCustomer = customerRepository.save(customerDb);

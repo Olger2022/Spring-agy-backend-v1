@@ -113,4 +113,15 @@ class CustomerServiceImplTest {
         assertEquals("John", result.getContent().get(0).name());
         verify(customerRepository).search("john", pageable);
     }
+
+    @Test
+    void testSaveNormalizesEmailAndDetectsCaseInsensitiveDuplicate() {
+        CustomerDto dto = new CustomerDto(null, "John", "Doe", "  JOHN@Example.COM  ", "123456");
+        when(customerRepository.findByEmail("john@example.com"))
+                .thenReturn(Optional.of(new Customer(1L, "Existing", "User", "john@example.com", "111")));
+
+        assertThrows(EmailAlreadyExistsException.class, () -> customerService.save(dto));
+        verify(customerRepository).findByEmail("john@example.com");
+        verify(customerRepository, never()).save(any());
+    }
 }

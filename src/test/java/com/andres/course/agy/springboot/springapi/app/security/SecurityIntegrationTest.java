@@ -558,6 +558,14 @@ class SecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "https://react-agy-frontend-v1.vercel.app"))
                 .andExpect(jsonPath("$.status").value("UP"));
+
+        // Dominio de producción factura-nine-vert.vercel.app debe pasar preflight CORS con credenciales
+        mockMvc.perform(options("/api/auth/login")
+                        .header("Origin", "https://factura-nine-vert.vercel.app")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "https://factura-nine-vert.vercel.app"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
     }
 
     @Test

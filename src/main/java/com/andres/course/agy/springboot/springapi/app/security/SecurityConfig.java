@@ -36,7 +36,7 @@ public class SecurityConfig {
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
                           CustomAuthenticationEntryPoint authenticationEntryPoint,
                           CustomAccessDeniedHandler accessDeniedHandler,
-                          @Value("${cors.allowed-origins:http://localhost:5173,http://localhost:3000,https://react-agy-frontend-v1.vercel.app,https://react-agy-frontend-v1-*.vercel.app}") String corsAllowedOrigins) {
+                          @Value("${cors.allowed-origins:http://localhost:5173,http://localhost:3000,https://factura-nine-vert.vercel.app,https://factura-*.vercel.app,https://react-agy-frontend-v1.vercel.app,https://react-agy-frontend-v1-*.vercel.app}") String corsAllowedOrigins) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.authenticationEntryPoint = authenticationEntryPoint;
         this.accessDeniedHandler = accessDeniedHandler;

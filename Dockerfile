@@ -28,7 +28,7 @@ COPY --from=build --chown=spring:spring /workspace/app.jar app.jar
 USER spring:spring
 
 ENV PORT=8080
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=65.0 -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
 
 EXPOSE 8080
 

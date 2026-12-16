@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "8e4f9a1c-5b2d-4c3e-9a10-3f7b2c8d1e45",
     "name": "Spring-agy-backend-v1 (3-spring-api)",
-    "description": "Colección oficial sincronizada con todos los endpoints REST de 3-spring-api (Spring Boot 4.1.0 + Spring Security 7 + JWT HttpOnly/Bearer + Supabase PostgreSQL).\n\nUso recomendado:\n1. Importa esta colección y el entorno deseado: `Spring-agy-backend-v1.render.postman_environment.json` (Producción en Render: https://spring-agy-backend-v1.onrender.com) o `Spring-agy-backend-v1.local.postman_environment.json` (Local: http://localhost:8080).\n2. Ejecuta `Auth > Login (Admin)` (`POST {{baseUrl}}/api/auth/login`) para obtener automáticamente la cookie `HttpOnly` (`token` / `jwt_token`) y poblar `{{jwtToken}}`.\n3. Ejecuta los endpoints de `Customers`, `Invoices` y `Users`.",
+    "description": "Colección oficial sincronizada con todos los endpoints REST de 3-spring-api (Spring Boot 4.1.0 + Spring Security 7 + JWT HttpOnly/Bearer + Supabase PostgreSQL).\n\nUso recomendado:\n1. Importa esta colección y el entorno deseado: `Spring-agy-backend-v1.render.postman_environment.json` (Producción en Render: https://spring-agy-backend-v1-r66k.onrender.com) o `Spring-agy-backend-v1.local.postman_environment.json` (Local: http://localhost:8080).\n2. Ejecuta `Auth > Login (Admin)` (`POST {{baseUrl}}/api/auth/login`) para obtener automáticamente la cookie `HttpOnly` (`token` / `jwt_token`) y poblar `{{jwtToken}}`.\n3. Ejecuta los endpoints de `Customers`, `Invoices` y `Users`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -876,7 +876,7 @@
     }
   ],
   "variable": [
-    { "key": "baseUrl", "value": "https://spring-agy-backend-v1.onrender.com", "type": "string" },
+    { "key": "baseUrl", "value": "https://spring-agy-backend-v1-r66k.onrender.com", "type": "string" },
     { "key": "adminEmail", "value": "admin@example.com", "type": "string" },
     { "key": "adminPassword", "value": "admin123", "type": "string" },
     { "key": "userEmail", "value": "user@example.com", "type": "string" },
